@@ -67,13 +67,14 @@ export async function extractDishes(text: string, ctx: ExtractContext): Promise<
   const t0 = Date.now();
   const resp: any = await client.messages.create({
     model: "claude-sonnet-4-6",
-    max_tokens: 4096,
+    max_tokens: 16384,
     system,
     tools: [TOOL],
     tool_choice: { type: "tool", name: "save_dishes" },
     messages: [{ role: "user", content: text }],
   });
-  console.log(`[extract] LLM responded in ${Date.now() - t0}ms, stop_reason=${resp.stop_reason}`);
+  console.log(`[extract] LLM responded in ${Date.now() - t0}ms, stop_reason=${resp.stop_reason}, output_tokens=${resp.usage?.output_tokens}`);
+  if (resp.stop_reason === "max_tokens") console.warn("[extract] WARNING: hit max_tokens limit, response was truncated — increase max_tokens or split input");
   console.log("[extract] raw response content:\n" + JSON.stringify(resp.content, null, 2));
 
   const block = resp.content.find((c: any) => c.type === "tool_use" && c.name === "save_dishes");
