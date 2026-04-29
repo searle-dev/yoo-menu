@@ -56,7 +56,9 @@ function buildSystemPrompt(ctx: ExtractContext): string {
 }
 
 export async function extractDishes(text: string, ctx: ExtractContext): Promise<ExtractedDish[]> {
-  const client = new Anthropic();
+  const client = new Anthropic({
+    ...(process.env.ANTHROPIC_BASE_URL ? { baseURL: process.env.ANTHROPIC_BASE_URL } : {}),
+  });
   const resp: any = await client.messages.create({
     model: "claude-sonnet-4-6",
     max_tokens: 4096,
