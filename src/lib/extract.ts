@@ -59,15 +59,29 @@ export async function extractDishes(text: string, ctx: ExtractContext): Promise<
   const client = new Anthropic({
     ...(process.env.ANTHROPIC_BASE_URL ? { baseURL: process.env.ANTHROPIC_BASE_URL } : {}),
   });
+
+  const system = buildSystemPrompt(ctx);
+  console.log("[extract] system prompt:\n" + system);
+  console.log("[extract] user text:\n" + text);
+
+  const t0 = Date.now();
   const resp: any = await client.messages.create({
     model: "claude-sonnet-4-6",
     max_tokens: 4096,
-    system: buildSystemPrompt(ctx),
+    system,
     tools: [TOOL],
     tool_choice: { type: "tool", name: "save_dishes" },
     messages: [{ role: "user", content: text }],
   });
+  console.log(`[extract] LLM responded in ${Date.now() - t0}ms, stop_reason=${resp.stop_reason}`);
+  console.log("[extract] raw response content:\n" + JSON.stringify(resp.content, null, 2));
+
   const block = resp.content.find((c: any) => c.type === "tool_use" && c.name === "save_dishes");
-  if (!block) return [];
-  return (block.input?.dishes ?? []) as ExtractedDish[];
+  if (!block) {
+    console.warn("[extract] no save_dishes tool_use block found");
+    return [];
+  }
+  const dishes = (block.input?.dishes ?? []) as ExtractedDish[];
+  console.log(`[extract] extracted ${dishes.length} dishes:`, JSON.stringify(dishes, null, 2));
+  return dishes;
 }

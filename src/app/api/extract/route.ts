@@ -29,8 +29,11 @@ export async function POST(req: Request) {
       existingTags,
     });
     const report = mergeDishes(db, dishes);
+    console.log(`[extract/route] merge report: added=${report.added.length} merged=${report.merged.length} skipped=${report.skipped.length}`);
+    if (report.skipped.length) console.warn("[extract/route] skipped:", report.skipped);
     return NextResponse.json({ extracted: dishes.length, ...report });
   } catch (e: any) {
+    console.error("[extract/route] error:", e);
     return NextResponse.json({ error: e?.message ?? "提取失败" }, { status: 500 });
   }
 }
